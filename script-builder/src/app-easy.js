@@ -44,6 +44,16 @@
     return h('section', { class: 'panel step' }, [h('h3', null, [h('span', { class: 'num', text: String(n) }), title]), sub ? h('p', { class: 'sub', text: sub }) : null, kids]);
   }
 
+  var SLOP_PATTERNS = [
+    ['Binary contrast', /\b(it|this|that)(?:'s| is| was)n?'?t?\s+(?:not|never|n't)\s+[^.!?]{1,60}[.!?,;]\s*(?:it|this|that)(?:'s| is| was)\s/gi, 'Say what it is. Drop the "not X, it is Y" setup.'],
+    ['Throat-clearing opener', /\b(here's the thing|let me be clear|let's be honest|truth be told|make no mistake)\b/gi, 'Cut the opener and start with the line itself.'],
+    ['Faux-insight setup', /\b(what nobody tells you|the part (?:everyone|nobody) misses|here's what (?:nobody|no one) (?:tells|says))\b/gi, 'Just say the insight.'],
+    ['Importance puffery', /\b(a testament to|pivotal moment|marks a turning point|stands as a|serves as a reminder|rich tapestry|in the grand scheme)\b/gi, 'Replace with a concrete detail.'],
+    ['Weasel attribution', /\b(experts agree|studies show|many believe|some say|it is widely known)\b/gi, 'Name who, or cut it.'],
+    ['Dramatic fragment', /(?:^|[.!?]\s+)(That's it|That's all|Full stop|Period|Every\. Single)\.\s/g, 'Fold the fragment into the sentence before it.'],
+    ['Fake-profound ending', /\bisn't (?:coming|here|over)\.\s*it's already\b/gi, 'End on something concrete instead.']
+  ];
+
   /* ================= QUICK START ================= */
   A.views.quick = function () {
     var P = A.P, S = P.settings;
@@ -148,6 +158,12 @@
       var total = words.length;
       out.appendChild(h('div', { class: 'banner ' + (found.length ? 'warn' : 'ok'), text: found.length ? found.length + ' worn-out phrase' + (found.length === 1 ? '' : 's') + ' found in ' + total + ' words.' : 'No phrases from the list found. Nice.' }));
       found.forEach(function (x) { out.appendChild(h('div', { class: 'find warn' }, [h('span', { class: 'tag warn', text: x[1] + '×' }), h('div', { class: 'fm', text: '"' + x[0] + '"' }), h('span'), h('div', { class: 'fh', text: 'Say what actually happens instead: a specific action, sound or line of dialogue.' })])); });
+      /* Sentence patterns, after petergyang/no-ai-slop (MIT): shapes, not just phrases. */
+      var raw = ta.value.replace(/[\u2019\u2018]/g, "'");
+      SLOP_PATTERNS.forEach(function (sp) {
+        var m = raw.match(sp[1]);
+        if (m) out.appendChild(h('div', { class: 'find warn' }, [h('span', { class: 'tag warn', text: m.length + '\u00d7' }), h('div', { class: 'fm', text: sp[0] + ': "' + String(m[0]).slice(0, 80) + '"' }), h('span'), h('div', { class: 'fh', text: sp[2] })]));
+      });
       if (reps.length) out.appendChild(h('div', { class: 'find info' }, [h('span', { class: 'tag acc', text: 'repeats' }), h('div', { class: 'fm', text: reps.map(function (w) { return w + ' ×' + counts[w]; }).join(', ') }), h('span'), h('div', { class: 'fh', text: 'Words used this often start to stand out. Vary some of them.' })]));
     }
     var addBox = { v: '' };

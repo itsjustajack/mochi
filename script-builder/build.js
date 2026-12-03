@@ -10,8 +10,8 @@ var js = [
   rd('node_modules/acorn/dist/acorn.js'),
   rd('node_modules/acorn-walk/dist/walk.js'),
   'window.JSB_RUNTIME_SOURCE = ' + JSON.stringify(rd('src/runtime.es5.js')).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ';',
-  rd('src/generator.js'), rd('src/presets.js'), rd('src/checker.js'), rd('src/io.js'), rd('src/tester.js'),
-  rd('src/app-core.js'), rd('src/app-forms.js'), rd('src/app-tools.js'), rd('src/app-io.js'), rd('src/app-easy.js'),
+  rd('src/generator.js'), rd('src/presets.js'), rd('src/checker.js'), rd('src/io.js'), rd('src/tester.js'), rd('src/charmaker.js'),
+  rd('src/app-core.js'), rd('src/app-forms.js'), rd('src/app-tools.js'), rd('src/app-io.js'), rd('src/app-easy.js'), rd('src/app-maker.js'),
   'if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", App.boot); else App.boot();'
 ].map(safeJs).join('\n;\n');
 var head = '<title>JanitorAI Script Builder</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<meta name="description" content="Offline builder for Janitor AI Advanced scripts: lorebook, memory, emotions, meters, ensemble cast, pacing, random events and rules, compiled to strict ES5.">\n<style>\n' + css + '\n</style>\n';

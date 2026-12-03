@@ -26,6 +26,7 @@ jobs:
           npm ci
           node tests/run.js
           node tests/io.js
+          node tests/maker.js
           node build.js
           mkdir -p android/app/src/main/assets
           cp dist/janitor-script-builder.html android/app/src/main/assets/index.html
