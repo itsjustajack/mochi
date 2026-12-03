@@ -28,5 +28,9 @@ var jf = CM.autofix(JSON.stringify({ spec: 'chara_card_v2', data: { name: 'Bo', 
 var jc = CM.parseCard(jf); ok(jc && jc.tags[0] === 'Limited' && jc.personality === '{{char}} is tall' && jc.first_mes === 'Hi {{user}}', 'autofix card');
 ok(CM.parseCard('{"char_name":"Old","char_persona":"x","char_greeting":"hey"}').first_mes === 'hey', 'old-style card');
 ok(CM.parseCard('not json') === null, 'non-json');
+var vx = CM.make(descs[0]);
+['[Wants(', '[Needs(', '[Limit(', '[Arc(', '[Says(', '[Never says('].forEach(function (f) { ok(vx.personality.indexOf(f) !== -1, 'has ' + f); });
+var sr = CM.check('{{char}} speaks barely above a whisper. Tags: Limited, Limitless. {{user}}');
+ok(sr.checks.some(function (x) { return x.id === 'slop' && !x.ok; }) && sr.checks.some(function (x) { return x.id === 'both' && !x.ok; }), 'slop and both-tags flagged');
 console.log('maker: ' + passes + ' passed, ' + fails + ' failed');
 if (fails) process.exit(1);

@@ -93,6 +93,19 @@ class CharacterRulesTest {
         assertEquals(listOf("Limited", "Fantasy"), f.tags)
     }
 
+    @Test fun madeCharactersHaveWantsLimitsAndVoice() {
+        val c = CharacterRules.make(prompts[0])!!
+        for (f in listOf("[Wants(", "[Needs(", "[Limit(", "[Arc(", "[Says(", "[Never says(")) assertTrue(f, c.personality.contains(f))
+        assertTrue(CharacterRules.estTokens(c.personality) < 800)
+    }
+
+    @Test fun flagsSlopAndTagContradictions() {
+        val c = Character("A", "{{char}} speaks barely above a whisper. ".repeat(8) + "{{user}}", "", "Hi.", "<START>", listOf("Limited", "Limitless"))
+        val failed = CharacterRules.check(c).filter { !it.ok }.map { it.label }
+        assertTrue(failed.toString(), failed.any { it.startsWith("Worn-out phrases: barely above a whisper") })
+        assertTrue(failed.contains("Tags do not say both Limited and Limitless"))
+    }
+
     @Test fun fileNameIsSafe() = assertEquals("vex-ohara-card.json", CharacterRules.fileName(Character(name = "Vex O'Hara!")))
 
     @Test fun noTemplateLeaksARealNameForPlaceholders() {

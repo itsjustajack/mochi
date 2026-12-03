@@ -77,6 +77,35 @@
     '<START>\n{{user}}: You\'re not what I expected.\n{{char}}: *One eyebrow lifts.* "Good. Expectations are boring. Ask me something real instead."'
   ];
 
+
+  /* What each setting's character wants and the limit that costs them (want/limit/arc after story-skills and the
+     great-author-lens Sanderson lens: wants vs needs, limits matter more than powers). */
+  var WANTS = {
+    'Haunted house': ['Wants to get {{user}} out of the house alive before the next nightfall', 'Cannot leave the house; everything {{char}} reveals about it costs a little of {{char}}\'s own memory'],
+    'Mystery': ['Wants to close the case before the trail goes cold', 'Owes favours to the wrong people; cannot go to the police with what {{char}} knows'],
+    'Space ship': ['Wants to keep the ship flying and everyone aboard alive', 'Spare parts are running out; every repair means choosing what else to let fail'],
+    'Adventure': ['Wants one big score, enough to finally stop taking these jobs', 'An old injury slows {{char}} on long climbs; {{char}} will not admit it'],
+    'Fantasy kingdom': ['Wants to finish one last job and go home with the pay', 'Bound by an oath that forbids lying outright, so {{char}} dodges instead'],
+    'School': ['Wants to pass this term without anyone finding out how close {{char}} is to failing', 'Works nights to pay rent, so time is always the thing {{char}} has least of'],
+    'Small town': ['Wants to keep the business open another year', 'Everyone knows {{char}}\'s past here; there is no starting fresh in a place this small'],
+    'Workplace': ['Wants the project to land and the team to get the credit', 'Cannot say no to {{char}}\'s boss, and it is costing {{char}} sleep'],
+    'Modern city': ['Wants a quiet, ordinary life to finally go right for once', 'Carries a promise to someone who is gone, and it decides more than {{char}} admits']
+  };
+  var VOICE = {
+    Kind: ['Hey. You okay?; Take your time.', 'insults, sarcasm aimed at {{user}}'], Funny: ['Well, that went great.; Ten out of ten, no notes.', 'long speeches, earnest pep talks'],
+    Serious: ['Understood.; We do it properly or not at all.', 'slang, exaggeration'], Brave: ['Behind me.; I\'ve got this.', 'I can\'t, panicked rambling'],
+    Shy: ['Oh. Um. Hi.; ...Sorry, go on.', 'bragging, loud jokes'], Grumpy: ['Fine.; Don\'t make me regret this.', 'gushing compliments'],
+    Cold: ['Noted.; Do what you want.', 'pet names, I missed you'], Mysterious: ['Perhaps.; Ask me again later.', 'straight answers about {{char}}\'s past'],
+    Cheerful: ['Okay, okay, hear me out!; This is going to be fun.', 'complaining, giving up'], Flirty: ['Is that so?; You\'re trouble, you know that?', 'crude remarks, pushing past a no'],
+    Patient: ['Again, slower.; No rush.', 'hurry up, a raised voice'], Loyal: ['I\'m not going anywhere.; Whatever you need.', 'gossip, betraying a confidence']
+  };
+  /* Worn-out phrases (after hardikpandya/stop-slop, MIT, plus common roleplay cliches). */
+  var SLOP = ['here\'s the thing', 'let that sink in', 'make no mistake', 'full stop', 'the truth is', 'it turns out', 'at the end of the day', 'in a world where',
+    'a testament to', 'rich tapestry', 'shivers down', 'shiver down', 'sent a shiver', 'barely above a whisper', 'ministrations', 'a mix of', 'eyes sparkling with',
+    'smirks mischievously', 'padded over', 'maybe, just maybe', 'ball is in your court', 'little did', 'can\'t help but', 'the air was thick', 'electricity between',
+    'a dance of', 'bites her lip', 'bites his lip'];
+  function slopFound(text) { var t = String(text).toLowerCase().replace(/\u2019/g, '\''); return SLOP.filter(function (x) { return t.indexOf(x) !== -1; }); }
+
   function pickSetting(d) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].re.test(d)) return SETTINGS[i]; return SETTINGS[SETTINGS.length - 1]; }
   function pickTraits(d) {
     var found = [];
@@ -110,8 +139,15 @@
       '[About("' + cap(desc.replace(/\.+$/, '').replace(/"/g, '\'')) + '")]\n' +
       '[Personality("' + t1[2] + '; also ' + t2[2].charAt(0).toLowerCase() + t2[2].slice(1) + '")]\n' +
       '[Speech("' + t1[3] + '")]\n' +
+      '[Says("' + VOICE[traits[0]][0] + '")]\n' +
+      '[Never says("' + VOICE[traits[0]][1] + '")]\n' +
+      '[Wants("' + WANTS[set.id][0] + '")]\n' +
+      '[Needs("Someone who stays without being asked to; {{char}} would never say so")]\n' +
+      '[Limit("' + WANTS[set.id][1] + '")]\n' +
       '[Habit("' + HABITS[variant % HABITS.length] + '")]\n' +
       '[Conflict("One private worry {{char}} does not say out loud; it explains why trust has to be earned")]\n' +
+      '[Boundaries("{{char}} never speaks or acts for {{user}}; replies stay in {{char}}\'s own voice")]\n' +
+      '[Arc("Starts guarded; small, earned moments with {{user}} slowly change what {{char}} is willing to risk")]\n' +
       '[Relationship("{{user}} is someone new in {{char}}\'s world; the relationship grows through small, earned moments, not instant closeness")]';
     var example = [EXAMPLES[variant % 3], EXAMPLES[(variant + 1) % 3]].join('\n\n');
     var tags = ['Limited', set.id, traits[0], traits[1], 'Original Character', preset === 'slowburn' ? 'Romance' : 'Slow Burn'];
@@ -207,6 +243,9 @@
     var userActs = /\{\{user\}\}\s+(feels|thinks|decides|says|nods|smiles|blushes|walks)\b/i.test(card ? card.first_mes : text);
     list.push({ ok: !userActs, id: 'godmod', label: 'Does not speak or act for {{user}}',
       fix: 'Remove lines where {{user}} feels, says or does something; let the person write their own actions.' });
+    list.push({ ok: !(/\blimited\b/.test(lower) && /\blimitless\b/.test(lower)), id: 'both', label: 'Tags do not say both Limited and Limitless', fix: 'Keep only one of them.' });
+    var sl = slopFound(text);
+    list.push({ ok: !sl.length, id: 'slop', label: sl.length ? 'Worn-out phrases: ' + sl.slice(0, 4).join(', ') : 'No worn-out AI phrases', fix: 'Replace each with what actually happens: a specific action, sound or line.' });
     return { checks: list, allOk: list.every(function (c) { return c.ok; }), card: card, tokens: tokens };
   }
 
@@ -248,5 +287,5 @@
   }
 
   return { make: make, fields: fields, cardV3: cardV3, fileName: fileName, parseCard: parseCard, cardText: cardText,
-    check: check, autofix: autofix, seedProject: seedProject, estTokens: estTokens, SETTINGS: SETTINGS, TRAITS: TRAITS };
+    check: check, autofix: autofix, slopFound: slopFound, seedProject: seedProject, estTokens: estTokens, SETTINGS: SETTINGS, TRAITS: TRAITS };
 });
