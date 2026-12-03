@@ -72,8 +72,10 @@ appId: com.itsjustajack.charactermaker
 - tapOn:
     id: "start_over"
 - assertNotVisible: "Your character"
-- tapOn:
+# Long-press the empty box and use the system Paste: this reads the real phone clipboard.
+- longPressOn:
     id: "prompt"
-- pasteText
+- tapOn: "(?i)paste"
+- hideKeyboard
 - assertVisible: ".*Limited, Sci-Fi, Grumpy, Loyal.*"
 - takeScreenshot: make-3-pasted

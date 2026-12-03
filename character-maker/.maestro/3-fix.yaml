@@ -20,16 +20,17 @@ appId: com.itsjustajack.charactermaker
       id: "box_personality"
 - assertVisible: "\\{\\{char\\}\\} is a tall knight.*\\{\\{user\\}\\} is a traveller.*"
 - assertNotVisible: ".*CHAR is.*"
-- scrollUntilVisible:
-    element:
-      id: "copy_tags"
-- assertVisible: "Limited, Fantasy"
 - tapOn:
     id: "copy_personality"
 - assertVisible: "Copied Personality"
 - scrollUntilVisible:
     element:
+      id: "copy_tags"
+- assertVisible: "Limited, Fantasy"
+- scrollUntilVisible:
+    element:
       id: "checks"
 - assertVisible: ".*to fix by hand"
-- assertVisible: "Has a first message"
+- scrollUntilVisible:
+    element: "Has a first message"
 - takeScreenshot: fix-2-checks
