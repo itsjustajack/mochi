@@ -3,6 +3,7 @@ appId: com.itsjustajack.charactermaker
 ---
 - launchApp:
     clearState: true
+- waitForAnimationToEnd
 - tapOn:
     id: "prompt"
 - inputText: "A cold detective named Iris working a murder case."

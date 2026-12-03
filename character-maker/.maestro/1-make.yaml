@@ -3,6 +3,7 @@ appId: com.itsjustajack.charactermaker
 ---
 - launchApp:
     clearState: true
+- waitForAnimationToEnd
 - assertVisible: "Character Maker"
 - tapOn: "Make"
 - assertVisible: "Write one short sentence first.*"

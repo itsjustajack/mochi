@@ -3,6 +3,7 @@ appId: com.itsjustajack.charactermaker
 ---
 - launchApp:
     clearState: true
+- waitForAnimationToEnd
 - tapOn:
     id: "fix"
 - assertVisible: "Paste your character into the box first.*"
