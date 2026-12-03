@@ -1,0 +1,78 @@
+# Make: type a prompt, tap Make, every box filled, every button works.
+appId: com.itsjustajack.charactermaker
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Character Maker"
+- tapOn: "Make"
+- assertVisible: "Write one short sentence first.*"
+- tapOn:
+    id: "prompt"
+- inputText: "A grumpy but loyal starship mechanic named Vex who slowly learns to trust the new crew member."
+- hideKeyboard
+- tapOn:
+    id: "make"
+- assertVisible: "Your character"
+- takeScreenshot: make-1-result
+- assertVisible:
+    id: "box_name"
+- assertVisible: "Vex"
+# Copy Name, then paste it back into the prompt box to prove the clipboard really has it.
+- tapOn:
+    id: "copy_name"
+- assertVisible: "Copied Name"
+- scrollUntilVisible:
+    element:
+      id: "box_personality"
+    direction: DOWN
+- tapOn:
+    id: "copy_personality"
+- assertVisible: "Copied Personality"
+- scrollUntilVisible:
+    element:
+      id: "copy_scenario"
+- tapOn:
+    id: "copy_scenario"
+- assertVisible: "Copied Scenario"
+- scrollUntilVisible:
+    element:
+      id: "copy_first_message"
+- tapOn:
+    id: "copy_first_message"
+- assertVisible: "Copied First Message"
+- scrollUntilVisible:
+    element:
+      id: "copy_example_dialogs"
+- tapOn:
+    id: "copy_example_dialogs"
+- assertVisible: "Copied Example Dialogs"
+- scrollUntilVisible:
+    element:
+      id: "copy_tags"
+- assertVisible: ".*Limited, Sci-Fi, Grumpy, Loyal.*"
+- tapOn:
+    id: "copy_tags"
+- assertVisible: "Copied Tags"
+- scrollUntilVisible:
+    element:
+      id: "checks"
+- assertVisible: "Passes every check"
+- takeScreenshot: make-2-checks
+- scrollUntilVisible:
+    element:
+      id: "again"
+- tapOn:
+    id: "again"
+- assertVisible: "Your character"
+# Start over, then paste the copied tags to prove Copy reached the clipboard.
+- scrollUntilVisible:
+    element:
+      id: "start_over"
+- tapOn:
+    id: "start_over"
+- assertNotVisible: "Your character"
+- tapOn:
+    id: "prompt"
+- pasteText
+- assertVisible: ".*Limited, Sci-Fi, Grumpy, Loyal.*"
+- takeScreenshot: make-3-pasted

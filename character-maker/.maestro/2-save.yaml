@@ -1,0 +1,23 @@
+# Save as file: the system Save screen opens and the file is written.
+appId: com.itsjustajack.charactermaker
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "prompt"
+- inputText: "A cold detective named Iris working a murder case."
+- hideKeyboard
+- tapOn:
+    id: "make"
+- scrollUntilVisible:
+    element:
+      id: "save"
+- tapOn:
+    id: "save"
+- waitForAnimationToEnd
+- takeScreenshot: save-1-picker
+- assertVisible: ".*iris-card.*"
+- tapOn: "(?i)save"
+- waitForAnimationToEnd
+- takeScreenshot: save-2-done
+- assertVisible: "Saved iris-card.json"

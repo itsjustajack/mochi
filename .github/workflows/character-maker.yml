@@ -1,0 +1,96 @@
+name: Build Character Maker APK
+
+on:
+  push:
+    paths:
+      - 'character-maker/**'
+      - '.github/workflows/character-maker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # Same signing key as Script Builder (repo secrets); a throwaway key otherwise.
+      - name: Prepare the signing key
+        working-directory: character-maker/app
+        env:
+          SB_KEYSTORE_B64: ${{ secrets.SB_KEYSTORE_B64 }}
+          SB_KEY_PASSWORD: ${{ secrets.SB_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SB_KEYSTORE_B64" ] && [ -n "$SB_KEY_PASSWORD" ]; then
+            echo "$SB_KEYSTORE_B64" | base64 -d > release.keystore
+            echo "CM_KEY_PASSWORD=$SB_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            PW=$(openssl rand -hex 16)
+            echo "::add-mask::$PW"
+            keytool -genkeypair -keystore release.keystore -storepass "$PW" -keypass "$PW" -alias scriptbuilder \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Character Maker" >/dev/null
+            echo "CM_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+          fi
+
+      - name: Unit tests and APK
+        working-directory: character-maker
+        run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp character-maker/app/build/outputs/apk/release/app-release.apk CharacterMaker.apk
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # Opens the real app on an emulator and taps through Make, Copy, Save and Fix.
+      - name: Maestro tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r CharacterMaker.apk
+            mkdir -p maestro-out && cd maestro-out && maestro test ../character-maker/.maestro --format junit --output report.xml
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CharacterMaker
+          path: |
+            CharacterMaker.apk
+            maestro-out/
+            ~/.maestro/tests/
+
+      - name: Publish to the "Character Maker" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: character-maker-latest
+          name: Character Maker (latest build)
+          target_commitish: ${{ github.sha }}
+          make_latest: false
+          body: |
+            Offline Janitor AI character maker for Android. Download CharacterMaker.apk on your phone and open it to install.
+            Built from ${{ github.sha }}; Maestro tests passed on an Android emulator.
+          files: CharacterMaker.apk

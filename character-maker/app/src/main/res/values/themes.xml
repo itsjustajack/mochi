@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.CharacterMaker" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+    <color name="ic_bg">#1F5C55</color>
+</resources>
