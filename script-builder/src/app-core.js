@@ -521,7 +521,7 @@ var App = (function () {
   ];
   function navList() {
     if (A.simple) {
-      var s = [{ h: 'Make' }, { id: 'quick', ico: '\u2605', name: 'Quick start' }, { id: 'projects', ico: '\u2630', name: 'My projects' }];
+      var s = [{ h: 'Make' }, { id: 'quick', ico: '\u2605', name: 'Quick start' }, { id: 'maker', ico: '\u263a', name: 'Character maker' }, { id: 'projects', ico: '\u2630', name: 'My projects' }];
       A.JSB.MODULES.forEach(function (m) { if (A.P.modules[m.id].enabled) s.push({ id: 'mod-' + m.id, ico: m.icon, name: (A.FRIENDLY && A.FRIENDLY[m.id] ? A.FRIENDLY[m.id][0] : m.name), mod: m.id }); });
       s.push({ h: 'Test & share' });
       s.push({ id: 'chat', ico: '\u2709', name: 'Test chat' });
@@ -541,6 +541,7 @@ var App = (function () {
     list.push({ id: 'chat', ico: '\u2709', name: 'Chat simulator' });
     list.push({ id: 'check', ico: '\u2714', name: 'ES5 checker & fixer' });
     list.push({ h: 'Character' });
+    list.push({ id: 'maker', ico: '\u263a', name: 'Character maker' });
     list.push({ id: 'card', ico: '\u270e', name: 'Card blocks' });
     list.push({ id: 'slop', ico: '\u270d', name: 'Slop check' });
     list.push({ id: 'guide', ico: '?', name: 'Guide' });

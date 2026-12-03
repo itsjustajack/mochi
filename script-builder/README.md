@@ -22,6 +22,13 @@ The app opens on **Quick start**:
 
 **Simple mode** (the default) shows only the features you switched on, the test chat and the guide. Tap **Simple** at the top to switch to **Full** mode with every tool. On a phone, the ☰ button opens the menu and the back button steps back.
 
+## What's new in version 2.2
+
+- **Character maker** (new page in the menu): type one or two sentences and get a finished Janitor AI character (name, W++ personality, scenario, first message, example dialogue, tags with Limited), each in its own Copy box. Save it to **My characters**, save a Character Card V3 `.json`, or tap **Make a script** to open a script project of the right kind with the name and Card blocks filled in.
+- **Check & fix a character**: paste text or open a card `.json` (V2, V3 or old Janitor style). Flags wrong placeholders, missing Limited/Limitless tag, no first message, no `<START>` examples, speaking for {{user}}, and size over 2,500 tokens, then fixes the easy ones.
+- **Slop check** now also catches sentence patterns (binary contrasts, throat-clearing openers, puffery, weasel attribution), after petergyang/no-ai-slop (MIT).
+- Still fully offline: templates on the device, no AI, no network.
+
 ## What's new in version 2.1
 
 | Feature | What it does |

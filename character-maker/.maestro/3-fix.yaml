@@ -1,0 +1,34 @@
+# Fix my character: paste a broken character, the easy mistakes get fixed, the rest is explained.
+appId: com.itsjustajack.charactermaker
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "fix"
+- assertVisible: "Paste your character into the box first.*"
+- tapOn:
+    id: "prompt"
+- inputText: "CHAR is a tall knight who guards the old gate. USER is a traveller. {{User}} is always welcome at the fire. Tags: Fantasy"
+- hideKeyboard
+- tapOn:
+    id: "fix"
+- assertVisible: "Fixed character"
+- takeScreenshot: fix-1-result
+- scrollUntilVisible:
+    element:
+      id: "box_personality"
+- assertVisible: "\\{\\{char\\}\\} is a tall knight.*\\{\\{user\\}\\} is a traveller.*"
+- assertNotVisible: ".*CHAR is.*"
+- scrollUntilVisible:
+    element:
+      id: "copy_tags"
+- assertVisible: "Limited, Fantasy"
+- tapOn:
+    id: "copy_personality"
+- assertVisible: "Copied Personality"
+- scrollUntilVisible:
+    element:
+      id: "checks"
+- assertVisible: ".*to fix by hand"
+- assertVisible: "Has a first message"
+- takeScreenshot: fix-2-checks
