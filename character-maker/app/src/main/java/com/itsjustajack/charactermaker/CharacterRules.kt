@@ -13,6 +13,8 @@ data class Character(
     val tags: List<String> = emptyList(),
     /** Which script kind fits (used only in the saved file's notes). */
     val setting: String = "",
+    /** What the person's added repos contributed (shown under the boxes, never saved into the card). */
+    val repoNotes: List<String> = emptyList(),
 )
 
 data class Check(val ok: Boolean, val label: String, val fix: String = "")
@@ -47,7 +49,7 @@ object CharacterRules {
             "A dangerous frontier of ruins, monsters and rewards for anyone bold enough. {{char}} has survived it for years; {{user}} has just signed on for the next run, and neither of them knows what is waiting below.",
             "*{{char}} tightens a strap, checks the lantern oil and glances at {{user}}'s gear with a critical eye.* \"First rule down there: we leave together or not at all. Second rule: when I say run, you don't ask why. Ready?\"",
             "Wants one big score, enough to finally stop taking these jobs", "An old injury slows {{char}} on long climbs; {{char}} will not admit it"),
-        Setting("Fantasy", Regex("kingdom|magic|dragon|knight|quest|elf|wizard|castle|witch|fae|prince|princess|tavern"),
+        Setting("Fantasy", Regex("kingdom|magic|\\bmages?\\b|guild|sorcer|priest|dragon|knight|quest|elf|wizard|castle|witch|fae|prince|princess|tavern|empire"),
             "A kingdom of walled towns, old roads and older magic. {{char}} travels those roads for work; {{user}} has just crossed {{char}}'s path, and neither of them is walking away unchanged.",
             "*The inn's fire is low and the road dust is still on {{char}}'s boots.* \"You picked a strange night to travel, {{user}}. Sit. Eat first. Questions keep better on a full stomach.\"",
             "Wants to finish one last job and go home with the pay", "Bound by an oath that forbids lying outright, so {{char}} dodges instead"),
@@ -121,12 +123,12 @@ object CharacterRules {
     private val romance = Regex("romance|romantic|love|crush|dating|slow ?burn|lover|girlfriend|boyfriend")
 
     /** Short prompt in, full character out. [variant] gives a different name and lines. */
-    fun make(prompt: String, variant: Int = 0): Character? {
+    fun make(prompt: String, variant: Int = 0, k: Knowledge = Knowledge.EMPTY): Character? {
         val p = prompt.trim().replace(Regex("\\s+"), " ")
         if (p.length < MIN_PROMPT) return null
         val v = maxOf(0, variant)
         val d = p.lowercase()
-        val name = pickName(p) ?: "${firstNames[v % firstNames.size]} ${lastNames[(v * 5 + 2) % lastNames.size]}"
+        val name = pickName(p) ?: k.names.getOrNull(variant % maxOf(1, k.names.size)) ?: "${firstNames[v % firstNames.size]} ${lastNames[(v * 5 + 2) % lastNames.size]}"
         val set = settings.first { it.words.containsMatchIn(d) }
         val (a, b) = pickTraits(d).let { trait(it[0]) to trait(it[1]) }
         val about = p.trimEnd('.').replace("\"", "'").replaceFirstChar { it.uppercase() }
@@ -143,15 +145,32 @@ object CharacterRules {
             append("[Habit(\"${habits[v % habits.size]}\")]\n")
             append("[Conflict(\"One private worry {{char}} does not say out loud; it explains why trust has to be earned\")]\n")
             append("[Boundaries(\"{{char}} never speaks or acts for {{user}}; replies stay in {{char}}'s own voice\")]\n")
+            if (k.styleRules.isNotEmpty()) append("[Style(\"${k.styleRules.take(3).joinToString(" ") { it.replace("\"", "'") }}\")]\n")
             append("[Arc(\"Starts guarded; small, earned moments with {{user}} slowly change what {{char}} is willing to risk\")]\n")
             append("[Relationship(\"{{user}} is someone new in {{char}}'s world; the relationship grows through small, earned moments, not instant closeness\")]")
         }
-        val tags = listOf("Limited", set.id, a.id, b.id, "Original Character", if (romance.containsMatchIn(d)) "Romance" else "Slow Burn")
-        return Character(
-            name = name, personality = personality, scenario = set.scenario, firstMessage = set.opening,
+        val baseTags = listOf("Limited", set.id, a.id, b.id, "Original Character", if (romance.containsMatchIn(d)) "Romance" else "Slow Burn")
+        val tags = (baseTags + k.tags).distinctBy { it.lowercase() }.take(TAG_LIMIT)
+        val facts = k.loreFor(p)
+        val scenario = if (facts.isEmpty()) set.scenario else set.scenario + "\n\nWorld facts: " + facts.joinToString(" ") { it.text.trimEnd('.') + "." }
+        val c = Character(
+            name = name, personality = personality, scenario = scenario, firstMessage = set.opening,
             exampleDialogs = examples[v % examples.size] + "\n\n" + examples[(v + 1) % examples.size],
             tags = tags, setting = set.id,
         )
+        return c.copy(repoNotes = notes(k, p, facts, usedName = pickName(p) == null && k.names.isNotEmpty(), style = k.styleRules.isNotEmpty()))
+    }
+
+    private fun notes(k: Knowledge, prompt: String, facts: List<LoreFact>, usedName: Boolean, style: Boolean): List<String> {
+        if (k.isEmpty) return emptyList()
+        val out = ArrayList<String>()
+        out += "Used your repos: " + k.repos.joinToString(", ")
+        facts.groupBy { it.repo }.forEach { (repo, fs) -> out += "World facts from $repo: " + fs.joinToString(", ") { it.keywords.first() } }
+        if (usedName) out += "Name from your repos"
+        if (style) out += "Writing rules from your repos added to Personality"
+        if (k.avoid.isNotEmpty()) out += "Checked against ${k.avoid.size} phrases your repos say to avoid"
+        k.scriptFor(prompt)?.let { out += "Script that fits, from ${it.repo}: ${it.file}" }
+        return out
     }
 
     // ---------------------------------------------------------------- checking
@@ -172,7 +191,7 @@ object CharacterRules {
         return slopPhrases.filter { t.contains(it) }
     }
 
-    fun check(c: Character): List<Check> {
+    fun check(c: Character, k: Knowledge = Knowledge.EMPTY): List<Check> {
         val all = listOf(c.name, c.personality, c.scenario, c.firstMessage, c.exampleDialogs).joinToString("\n")
         val tokens = estTokens(c.personality)
         val bad = wrongPlaceholder.findAll(all).map { it.value }.distinct().take(3).toList()
@@ -188,7 +207,7 @@ object CharacterRules {
             Check(c.tags.size <= TAG_LIMIT, "${c.tags.size} tags (limit $TAG_LIMIT)", "Keep the 10 most useful tags."),
             Check(c.exampleDialogs.contains("<START>"), "Example dialogs use <START> blocks", "Add 2 short exchanges, each starting with <START>."),
             Check(!speaksForUser.containsMatchIn(c.firstMessage), "First message does not act for {{user}}", "Remove lines where {{user}} says or does something; let the person write their own actions."),
-            slopFound(all).let { f -> Check(f.isEmpty(), if (f.isEmpty()) "No worn-out AI phrases" else "Worn-out phrases: " + f.take(4).joinToString(", "), "Replace each with what actually happens: a specific action, sound or line.") },
+            (slopFound(all) + k.avoid.filter { all.lowercase().contains(it) }).distinct().let { f -> Check(f.isEmpty(), if (f.isEmpty()) "No worn-out AI phrases" else "Worn-out phrases: " + f.take(4).joinToString(", "), "Replace each with what actually happens: a specific action, sound or line.") },
         )
     }
 
@@ -208,13 +227,20 @@ object CharacterRules {
     }
 
     /** Fixes the easy mistakes. Wording (a missing first message) is left to the person. */
-    fun fix(c: Character): Character {
+    fun fix(c: Character, k: Knowledge = Knowledge.EMPTY): Character {
         var tags = c.tags.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
         if (tags.none { it.equals("Limited", true) || it.equals("Limitless", true) }) tags = listOf("Limited") + tags
+        val text = listOf(c.name, c.personality, c.scenario, c.firstMessage).joinToString("\n")
+        val facts = k.loreFor(text, 2).filter { !c.scenario.contains(it.text) }
+        val scenario = fixText(c.scenario).let { sc -> if (facts.isEmpty()) sc else (sc + "\n\nWorld facts: " + facts.joinToString(" ") { it.text.trimEnd('.') + "." }).trim() }
+        val notes = if (k.isEmpty) emptyList() else listOf("Used your repos: " + k.repos.joinToString(", ")) +
+            facts.groupBy { it.repo }.map { (repo, fs) -> "Added world facts from $repo: " + fs.joinToString(", ") { it.keywords.first() } } +
+            (if (k.avoid.isNotEmpty()) listOf("Checked against ${k.avoid.size} phrases your repos say to avoid") else emptyList())
         return c.copy(
+            repoNotes = notes,
             name = c.name.trim(),
             personality = fixText(c.personality),
-            scenario = fixText(c.scenario),
+            scenario = scenario,
             firstMessage = fixText(c.firstMessage),
             exampleDialogs = fixExamples(c.exampleDialogs),
             tags = tags.take(TAG_LIMIT),

@@ -29,9 +29,8 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // No shrinking: JGit uses reflection and optional desktop-only classes.
+            isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("shared")
         }
     }
@@ -41,6 +40,11 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    packaging {
+        resources {
+            excludes += listOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "about.html", "plugin.properties", "META-INF/eclipse.inf")
+        }
+    }
 }
 
 dependencies {
@@ -53,6 +57,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    // Clones the public repos the person adds (no login, no token).
+    implementation("org.eclipse.jgit:org.eclipse.jgit:5.13.3.202401111512-r")
+    implementation("org.slf4j:slf4j-nop:1.7.36")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

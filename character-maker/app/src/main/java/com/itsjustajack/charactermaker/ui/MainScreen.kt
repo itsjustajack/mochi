@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itsjustajack.charactermaker.AddedRepo
 import com.itsjustajack.charactermaker.Character
 import com.itsjustajack.charactermaker.Check
 import com.itsjustajack.charactermaker.MainViewModel
@@ -108,12 +110,17 @@ fun MainScreen(vm: MainViewModel, onSave: (Character) -> Unit, snackbar: Snackba
                     )
                     Button(
                         onClick = { focus.clearFocus(); vm.make() },
+                        enabled = !s.working,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("make"),
                     ) { Text("Make", style = MaterialTheme.typography.titleMedium) }
                     OutlinedButton(
                         onClick = { focus.clearFocus(); vm.fixMyCharacter() },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("fix"),
                     ) { Text("Fix my character") }
+                    RepoSection(
+                        link = s.repoLink, status = s.repoStatus, isError = s.repoError, cloning = s.cloning, repos = s.repos,
+                        onLink = vm::onRepoLinkChange, onAdd = { focus.clearFocus(); vm.addRepo() }, onRemove = vm::removeRepo,
+                    )
                 }
             }
             val c = s.character
@@ -144,11 +151,70 @@ fun MainScreen(vm: MainViewModel, onSave: (Character) -> Unit, snackbar: Snackba
                         }
                     }
                 }
+                if (c.repoNotes.isNotEmpty()) item { RepoNotes(c.repoNotes) }
                 item { Checks(s.checks) }
                 item {
                     TextButton(onClick = vm::clear, modifier = Modifier.testTag("start_over")) { Text("Start over") }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RepoSection(
+    link: String, status: String?, isError: Boolean, cloning: Boolean, repos: List<AddedRepo>,
+    onLink: (String) -> Unit, onAdd: () -> Unit, onRemove: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = link,
+                onValueChange = onLink,
+                modifier = Modifier.weight(1f).testTag("repo_link"),
+                label = { Text("Paste GitHub repo link") },
+                singleLine = true,
+                enabled = !cloning,
+            )
+            FilledTonalButton(onClick = onAdd, enabled = !cloning, modifier = Modifier.heightIn(min = 56.dp).testTag("add_repo")) { Text("Add") }
+        }
+        if (status != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (cloning) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("repo_status"),
+                )
+            }
+        }
+        repos.forEach { r ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.fillMaxWidth().testTag("repo_row_${r.name}"),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name, style = MaterialTheme.typography.titleSmall)
+                        Text("${r.textFiles} text files", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { onRemove(r.id) }, modifier = Modifier.heightIn(min = 48.dp).testTag("remove_${r.name}")) { Text("Remove") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepoNotes(notes: List<String>) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth().testTag("repo_notes"),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("From your repos", style = MaterialTheme.typography.titleMedium)
+            notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }
