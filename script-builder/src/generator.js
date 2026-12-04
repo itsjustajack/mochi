@@ -13,7 +13,7 @@
 })(typeof self !== 'undefined' ? self : this, function (RUNTIME_SOURCE) {
   'use strict';
 
-  var VERSION = '2.1.0';
+  var VERSION = '2.3.0';
 
   /* ---------- runtime sections ---------- */
   var RUNTIME = {};
