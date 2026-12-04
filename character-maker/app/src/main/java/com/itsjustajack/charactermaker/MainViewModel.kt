@@ -1,6 +1,7 @@
 package com.itsjustajack.charactermaker
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(cloning = true, repoStatus = "Cloning...", repoError = false) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { store.add(link) } }
+            result.exceptionOrNull()?.let { Log.w("CharacterMaker", "Clone failed for $link", it) }
             val list = withContext(Dispatchers.IO) { store.list() }
             _state.update {
                 if (result.isSuccess) it.copy(cloning = false, repoStatus = "Added", repoLink = "", repos = list)
