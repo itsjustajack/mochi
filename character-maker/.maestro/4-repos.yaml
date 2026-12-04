@@ -47,8 +47,10 @@ appId: com.itsjustajack.charactermaker
 - scrollUntilVisible:
     element:
       id: "repo_notes"
-- assertVisible: "Used your repos: JanitorAI_Scripts"
-- assertVisible: "Script that fits, from JanitorAI_Scripts: Dice_Controller.js"
+- scrollUntilVisible:
+    element: "Used your repos: JanitorAI_Scripts"
+- scrollUntilVisible:
+    element: "Script that fits, from JanitorAI_Scripts: Dice_Controller.js"
 - takeScreenshot: repo-3-make
 # Remove it: the row goes, and the next Make no longer uses it.
 - scrollUntilVisible:
