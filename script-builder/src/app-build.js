@@ -32,7 +32,7 @@
         h('button', { class: 'btn ghost sm', type: 'button', text: 'Remove script', onclick: function () { st.script = null; st.pick = null; st.done = false; A.go('build'); } })
       ]));
       box.appendChild(h('p', { class: 'muted', text: 'It has ' + inv.has.length + ' of ' + (inv.has.length + inv.missing.length) + ' features. Ticked = in the script.' }));
-      var modes = [['keep', 'Keep it the same, just modify', 'Every feature stays. Only what you type below changes.'], ['add', 'Add what I pick', 'Tick what you want in it, untick what you don\u2019t.']];
+      var modes = [['keep', 'Keep it the same, just modify', 'Every feature stays. Only what you type below changes.'], ['add', 'Add what I pick', 'Tick what you want in it, untick what you don\u2019t. Only the ticks decide the features; words below can still rename the character.']];
       box.appendChild(h('div', { class: 'choice' }, modes.map(function (m) {
         return h('button', { class: 'btn ' + (st.mode === m[0] ? 'primary' : ''), type: 'button', 'aria-pressed': st.mode === m[0] ? 'true' : 'false', 'data-mode': m[0], title: m[2], text: m[1], onclick: function () { st.mode = m[0]; A.go('build'); } });
       })));
@@ -56,10 +56,9 @@
     var err = h('div');
     ta.addEventListener('input', function () {
       st.text = ta.value;
-      if (!st.script) {
-        var d = asScript(ta.value);
-        if (d) { st.script = d; st.pick = null; st.mode = 'keep'; st.text = ''; st.done = false; A.go('build'); }
-      }
+      var d = asScript(ta.value);
+      /* A (new) script pasted into the box loads it, even when one is already loaded. The chosen mode stays. */
+      if (d) { st.script = d; st.pick = null; st.text = ''; st.done = false; A.go('build'); }
     });
     function build() {
       st.text = ta.value;
@@ -67,6 +66,7 @@
         var r = B.buildFrom(st.script.project, st.text, { mode: st.mode, on: st.pick });
         A.newProject(r.project, { preset: '', source: 'prompt-edit' });
         st.done = true;
+        st.pick = r.on.slice();
         st.msg = (r.added.length ? 'Added ' + r.added.map(function (id) { return NAMES[id] || id; }).join(', ') + '. ' : '') +
           (r.removed.length ? 'Removed ' + r.removed.map(function (id) { return NAMES[id] || id; }).join(', ') + '. ' : '') +
           (!r.added.length && !r.removed.length ? 'Kept every feature the same. ' : '') + 'Now has: ' + r.on.map(function (id) { return NAMES[id] || id; }).join(', ') + '.';

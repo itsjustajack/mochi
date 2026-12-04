@@ -36,7 +36,9 @@ ok(JSON.stringify(keep.project.modules.lorebook.entries) === JSON.stringify(J.no
 var keep2 = B.buildFrom(pasted, 'add a sanity meter but no time of day', { mode: 'keep' });
 ok(keep2.added.join() === 'scoring' && keep2.removed.join() === 'time', 'keep + words: ' + keep2.added + ' / ' + keep2.removed);
 var add = B.buildFrom(pasted, 'also dice', { mode: 'add', on: ['memory', 'lorebook', 'stats'] });
-ok(add.on.join() === 'memory,stats,lorebook,random', 'add picks exactly: ' + add.on);
-[keep, keep2, add].forEach(function (r, i) { var o = J.compile(r.project); acorn.parse(o.code, { ecmaVersion: 5 }); ok(!J.analyze(r.project, o).some(function (f) { return f.level === 'error'; }), 'edit ' + i + ' clean'); });
+ok(add.on.join() === 'memory,stats,lorebook', 'add picks exactly, words ignored: ' + add.on);
+var add2 = B.buildFrom(pasted, 'context.chat time of day remember memory dice weather stats named Mara', { mode: 'add', on: ['memory'] });
+ok(add2.on.join() === 'memory' && add2.name === 'Mara', 'add mode: pasted/typed words never add the full list: ' + add2.on);
+[keep, keep2, add, add2].forEach(function (r, i) { var o = J.compile(r.project); acorn.parse(o.code, { ecmaVersion: 5 }); ok(!J.analyze(r.project, o).some(function (f) { return f.level === 'error'; }), 'edit ' + i + ' clean'); });
 console.log('prompt: ' + passes + ' passed, ' + fails + ' failed');
 if (fails) process.exit(1);

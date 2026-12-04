@@ -97,7 +97,7 @@
   }
   /* Change a pasted script instead of starting over.
      opts.mode 'keep': keep every feature it has; only what the words ask changes.
-     opts.mode 'add':  opts.on is the exact list of features to have (ticked boxes); words can add more. */
+     opts.mode 'add':  opts.on is the exact list of features to have (ticked boxes); typed words only rename. */
   function buildFrom(base, prompt, opts) {
     opts = opts || {};
     var p = J.normalize(JSON.parse(JSON.stringify(base)));
@@ -113,8 +113,9 @@
       p.modules[id].enabled = true;
     }
     if (opts.mode === 'add' && opts.on) J.MODULE_IDS.forEach(function (id) { if (opts.on.indexOf(id) !== -1) turnOn(id); else p.modules[id].enabled = false; });
-    var asked = [];
-    FEATURES.forEach(function (f) {
+    var asked = [], exact = opts.mode === 'add' && opts.on;
+    /* "Add what I pick": the ticks are the exact list, typed words never add or remove features. */
+    if (!exact) FEATURES.forEach(function (f) {
       var id = f[0];
       for (var n = 0; n < neg.length; n++) if (f[1].test(neg[n])) { p.modules[id].enabled = false; return; }
       if (d && f[1].test(stripped)) { asked.push(id); turnOn(id); }
