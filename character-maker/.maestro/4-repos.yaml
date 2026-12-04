@@ -12,10 +12,12 @@ appId: com.itsjustajack.charactermaker
 - tapOn:
     id: "add_repo"
 - assertVisible: "That link did not work, check the link and try again."
-# The real one.
+# The real one, in a fresh start so the box is empty.
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
 - tapOn:
     id: "repo_link"
-- eraseText: 60
 - inputText: "https://github.com/Tydorius/JanitorAI_Scripts"
 - hideKeyboard
 - tapOn:
