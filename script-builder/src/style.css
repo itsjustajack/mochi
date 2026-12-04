@@ -383,3 +383,15 @@ body.dragging::after { content: "Drop to import"; position: fixed; inset: 12px; 
 .pitem .pt b { overflow-wrap: anywhere; }
 .pitem .row { margin: 0; flex-wrap: nowrap; }
 .btn.armed { border-color: var(--bad); color: var(--bad); }
+
+/* ---------- one-box page: the whole app for most people ---------- */
+body.only .side, body.only .navbtn, body.only .top .proj, body.only .top .meter, body.only .top .actions, body.only .scrim { display: none !important; }
+body.only .shell { grid-template-columns: minmax(0, 1fr); }
+.view.onebox { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-top: 24px; }
+.view.onebox h1 { margin: 0; }
+.view.onebox textarea { width: 100%; font-size: 1.05rem; }
+.btn.big { min-height: 48px; font-size: 1.05rem; padding: 0 22px; }
+.onebox-code { max-height: 50vh; overflow: auto; white-space: pre; }
+.onebox-more { text-align: center; font-size: var(--t-sm); margin-top: 28px; }
+.onebox-more a { color: var(--muted); }
+.view.onebox > .btn.big { flex: 0 0 auto; height: 52px; }

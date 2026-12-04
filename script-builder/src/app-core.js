@@ -521,7 +521,7 @@ var App = (function () {
   ];
   function navList() {
     if (A.simple) {
-      var s = [{ h: 'Make' }, { id: 'quick', ico: '\u2605', name: 'Quick start' }, { id: 'maker', ico: '\u263a', name: 'Character maker' }, { id: 'projects', ico: '\u2630', name: 'My projects' }];
+      var s = [{ h: 'Make' }, { id: 'build', ico: '\u270e', name: 'Build from a prompt' }, { id: 'quick', ico: '\u2605', name: 'Quick start' }, { id: 'maker', ico: '\u263a', name: 'Character maker' }, { id: 'projects', ico: '\u2630', name: 'My projects' }];
       A.JSB.MODULES.forEach(function (m) { if (A.P.modules[m.id].enabled) s.push({ id: 'mod-' + m.id, ico: m.icon, name: (A.FRIENDLY && A.FRIENDLY[m.id] ? A.FRIENDLY[m.id][0] : m.name), mod: m.id }); });
       s.push({ h: 'Test & share' });
       s.push({ id: 'chat', ico: '\u2709', name: 'Test chat' });
@@ -532,7 +532,7 @@ var App = (function () {
       s.push({ id: 'guide', ico: '?', name: 'Guide' });
       return s;
     }
-    var list = [{ h: 'Build' }, { id: 'quick', ico: '\u2605', name: 'Quick start' }, { id: 'projects', ico: '\u2630', name: 'My projects' }].concat(NAV.slice(1));
+    var list = [{ h: 'Build' }, { id: 'build', ico: '\u270e', name: 'Build from a prompt' }, { id: 'quick', ico: '\u2605', name: 'Quick start' }, { id: 'projects', ico: '\u2630', name: 'My projects' }].concat(NAV.slice(1));
     A.JSB.MODULES.forEach(function (m) { list.push({ id: 'mod-' + m.id, ico: m.icon, name: m.name, mod: m.id }); });
     list.push({ h: 'Check & test' });
     list.push({ id: 'output', ico: '\u2398', name: 'Script output' });
@@ -570,7 +570,8 @@ var App = (function () {
 
   A.markNav = function () { markNav(); };
   function go(id, keepScroll) {
-    if (!A.views[id] && !/^mod-/.test(id)) id = 'quick';
+    if (!A.views[id] && !/^mod-/.test(id)) id = 'build';
+    document.body.classList.toggle('only', id === 'build');
     A.view = id;
     try { if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); } catch (e) {}
     rerender(keepScroll);
@@ -687,7 +688,7 @@ var App = (function () {
     A.ui.dirty = false;
     renderShell();
     var hsh = (location.hash || '').replace(/^#/, '');
-    go(hsh || 'quick');
+    go(hsh || 'build');
     window.addEventListener('hashchange', function () { var x = (location.hash || '').replace(/^#/, ''); if (x && x !== A.view) go(x); });
   }
   A.boot = boot;
@@ -695,7 +696,7 @@ var App = (function () {
   window.JSB_back = function () {
     if (document.querySelector('.modal-bg')) { var m = document.querySelector('.modal-bg'); m.parentNode.removeChild(m); return true; }
     if (document.body.classList.contains('nav-open')) { document.body.classList.remove('nav-open'); return true; }
-    if (A.view !== 'quick') { go('quick'); return true; }
+    if (A.view !== 'build') { go('build'); return true; }
     return false;
   };
   window.JSB_import = function (name, b64) {
