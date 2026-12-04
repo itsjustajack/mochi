@@ -1,0 +1,69 @@
+# Repos as knowledge: add a real public repo, Make uses it, Remove deletes it.
+appId: com.itsjustajack.charactermaker
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+# A link that is not a GitHub repo gets the plain-words message.
+- tapOn:
+    id: "repo_link"
+- inputText: "https://example.com/not-a-repo"
+- hideKeyboard
+- tapOn:
+    id: "add_repo"
+- assertVisible: "That link did not work, check the link and try again."
+# The real one.
+- tapOn:
+    id: "repo_link"
+- eraseText: 60
+- inputText: "https://github.com/Tydorius/JanitorAI_Scripts"
+- hideKeyboard
+- tapOn:
+    id: "add_repo"
+- assertVisible: "Cloning..."
+- takeScreenshot: repo-1-cloning
+- extendedWaitUntil:
+    visible: "Added"
+    timeout: 180000
+- assertVisible:
+    id: "repo_row_JanitorAI_Scripts"
+- assertVisible: "JanitorAI_Scripts"
+- assertVisible: "[0-9]+ text files"
+- takeScreenshot: repo-2-added
+# Make now uses the repo's lorebook templates and script templates.
+- tapOn:
+    id: "prompt"
+- inputText: "A grumpy mage in the capital who works for the Mages Guild and rolls dice"
+- hideKeyboard
+- tapOn:
+    id: "make"
+- assertVisible: "Your character"
+- scrollUntilVisible:
+    element:
+      id: "copy_scenario"
+- assertVisible: ".*The Mages Guild regulates all legal magic use.*"
+- scrollUntilVisible:
+    element:
+      id: "repo_notes"
+- assertVisible: "Used your repos: JanitorAI_Scripts"
+- assertVisible: "Script that fits, from JanitorAI_Scripts: Dice_Controller.js"
+- takeScreenshot: repo-3-make
+# Remove it: the row goes, and the next Make no longer uses it.
+- scrollUntilVisible:
+    element:
+      id: "remove_JanitorAI_Scripts"
+    direction: UP
+- tapOn:
+    id: "remove_JanitorAI_Scripts"
+- assertNotVisible:
+    id: "repo_row_JanitorAI_Scripts"
+- scrollUntilVisible:
+    element:
+      id: "make"
+    direction: UP
+- tapOn:
+    id: "make"
+- assertVisible: "Your character"
+- assertNotVisible:
+    id: "repo_notes"
+- takeScreenshot: repo-4-removed
