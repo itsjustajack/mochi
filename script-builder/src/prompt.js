@@ -40,7 +40,7 @@
   var NEG = /\b(?:no|without|not|don'?t want|skip|turn off)\s+(?:any\s+|the\s+|a\s+)?([a-z ]{2,30})/g;
 
   function pickName(p) {
-    var m = p.match(/(?:named|called|name is|name's)\s+([A-Z][a-zA-Z'\-]+(?:\s[A-Z][a-zA-Z'\-]+)?)/);
+    var m = p.match(/(?:named|called|name is|name's|name (?:her|him|them|it))\s+([A-Z][a-zA-Z'\-]+(?:\s[A-Z][a-zA-Z'\-]+)?)/);
     return m ? m[1] : '';
   }
 
@@ -95,5 +95,53 @@
     if (!on.length) { p.modules.memory = preset('companion').make().modules.memory; p.modules.memory.enabled = true; on = ['memory']; }
     return { project: p, kind: kind, on: on, asked: asked, name: name };
   }
-  return { build: build, KINDS: KINDS, FEATURES: FEATURES };
+  /* Change a pasted script instead of starting over.
+     opts.mode 'keep': keep every feature it has; only what the words ask changes.
+     opts.mode 'add':  opts.on is the exact list of features to have (ticked boxes); typed words only rename. */
+  function buildFrom(base, prompt, opts) {
+    opts = opts || {};
+    var p = J.normalize(JSON.parse(JSON.stringify(base)));
+    var full = preset('tavern').make();
+    var d = String(prompt || '').toLowerCase().replace(/[\u2019\u2018]/g, "'");
+    var neg = [], m;
+    NEG.lastIndex = 0;
+    while ((m = NEG.exec(d))) neg.push(m[1]);
+    var stripped = d.replace(NEG, ' ');
+    function turnOn(id) {
+      if (p.modules[id].enabled) return;
+      if (!hasContent(p.modules[id])) p.modules[id] = JSON.parse(JSON.stringify(full.modules[id]));
+      p.modules[id].enabled = true;
+    }
+    if (opts.mode === 'add' && opts.on) J.MODULE_IDS.forEach(function (id) { if (opts.on.indexOf(id) !== -1) turnOn(id); else p.modules[id].enabled = false; });
+    var asked = [], exact = opts.mode === 'add' && opts.on;
+    /* "Add what I pick": the ticks are the exact list, typed words never add or remove features. */
+    if (!exact) FEATURES.forEach(function (f) {
+      var id = f[0];
+      for (var n = 0; n < neg.length; n++) if (f[1].test(neg[n])) { p.modules[id].enabled = false; return; }
+      if (d && f[1].test(stripped)) { asked.push(id); turnOn(id); }
+    });
+    var name = pickName(String(prompt || ''));
+    if (name) { p.meta.character = name; if (p.card) p.card.name = name; }
+    if (p.modules.rules.enabled && J.analyze) {
+      var bad = J.analyze(p, J.compile(p)).filter(function (f) { return f.level === 'error' && f.module === 'rules'; })
+        .map(function (f) { var mm = /Rule "([^"]+)"/.exec(f.message); return mm && mm[1]; });
+      p.modules.rules.list = (p.modules.rules.list || []).filter(function (r) { return bad.indexOf(r.name) === -1; });
+    }
+    var on = J.MODULE_IDS.filter(function (id) { return p.modules[id].enabled; });
+    var before = J.MODULE_IDS.filter(function (id) { return base.modules && base.modules[id] && base.modules[id].enabled; });
+    return { project: p, on: on, added: on.filter(function (id) { return before.indexOf(id) === -1; }), removed: before.filter(function (id) { return on.indexOf(id) === -1; }), name: name };
+  }
+  /* A feature with its own lists filled in (lore entries, meters...) keeps them when switched on again. */
+  function hasContent(mod) {
+    for (var k in mod) if (k !== 'enabled' && Object.prototype.toString.call(mod[k]) === '[object Array]' && mod[k].length) return true;
+    return false;
+  }
+  /* Which features a script has and which it is missing. */
+  function inventory(project) {
+    var has = [], missing = [];
+    J.MODULE_IDS.forEach(function (id) { (project.modules[id] && project.modules[id].enabled ? has : missing).push(id); });
+    return { has: has, missing: missing };
+  }
+
+  return { build: build, buildFrom: buildFrom, inventory: inventory, KINDS: KINDS, FEATURES: FEATURES };
 });

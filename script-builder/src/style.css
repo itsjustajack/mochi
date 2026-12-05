@@ -395,3 +395,10 @@ body.only .shell { grid-template-columns: minmax(0, 1fr); }
 .onebox-more { text-align: center; font-size: var(--t-sm); margin-top: 28px; }
 .onebox-more a { color: var(--muted); }
 .view.onebox > .btn.big { flex: 0 0 auto; height: 52px; }
+.panel.pasted { display: flex; flex-direction: column; gap: 10px; }
+.choice { display: flex; gap: 8px; flex-wrap: wrap; }
+.choice .btn { min-height: 44px; flex: 1 1 200px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-sm); min-height: 36px; }
+.chip.has { border-color: var(--accent); }
+.chip.missing { color: var(--muted); }
